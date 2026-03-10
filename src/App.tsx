@@ -1,75 +1,59 @@
-import { useState, useEffect } from 'react'
-import './App.css'
-
-interface DogResponse {
-  success: boolean
-  data: {
-    imageUrl: string
-    status: string
-  }
-}
+import { useState, useEffect } from 'react';
 
 function App() {
-  const [dogImage, setDogImage] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [dogImage, setDogImage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const fetchDogImage = async () => {
-    setLoading(true)
-    setError(null)
+  // IMPORTANT: Ensure this points to 5001
+  const API_URL = 'http://localhost:5001/api/dogs/random';
+
+  const fetchDog = async () => {
+    setLoading(true);
+    setError(null);
     try {
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
-      const response = await fetch(`${backendUrl}/api/dogs/random`)
-      
-      if (!response.ok) {
-        throw new Error('Failed to fetch dog image')
-      }
-      
-      const data: DogResponse = await response.json()
-      
-      if (data.success && data.data.imageUrl) {
-        setDogImage(data.data.imageUrl)
-      } else {
-        setError('Invalid response from API')
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred')
-      setDogImage(null)
+      const response = await fetch(API_URL);
+      if (!response.ok) throw new Error('Failed to fetch dog image');
+      const json = await response.json();
+      setDogImage(json.data.imageUrl);
+    } catch (err: any) {
+      setError(err.message || 'An error occurred');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   useEffect(() => {
-    fetchDogImage()
-  }, [])
+    fetchDog();
+  }, []);
 
   return (
-    <div className="app-container">
-      <h1>🐕 Random Dog Image</h1>
+    <div style={{ textAlign: 'center', padding: '20px' }}>
+      <h1>Dog API Starter</h1>
       
-      <div className="content">
-        {loading && <p className="loading">Loading...</p>}
-        
-        {error && (
-          <div className="error">
-            <p>Error: {error}</p>
-            <p className="hint">Make sure the server is running on http://localhost:5000</p>
-          </div>
-        )}
-        
-        {dogImage && (
-          <div className="dog-container">
-            <img src={dogImage} alt="Random dog" className="dog-image" />
-          </div>
+      {error && <p style={{ color: 'red' }}>Error: {error}</p>}
+      
+      {loading && <p>Loading...</p>}
+
+      <div style={{ marginTop: '20px', minHeight: '300px' }}>
+        {dogImage && !loading && (
+          <img 
+            src={dogImage} 
+            alt="A random dog" 
+            style={{ maxWidth: '100%', borderRadius: '8px' }} 
+          />
         )}
       </div>
-      
-      <button onClick={fetchDogImage} disabled={loading} className="fetch-button">
-        {loading ? 'Loading...' : 'Get Another Dog'}
+
+      <button 
+        onClick={fetchDog} 
+        disabled={loading}
+        style={{ marginTop: '20px', padding: '10px 20px', cursor: 'pointer' }}
+      >
+        Fetch New Dog
       </button>
     </div>
-  )
+  );
 }
 
-export default App
+export default App;
